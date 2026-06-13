@@ -434,7 +434,8 @@ h3 {
 
 .intro-scene__backdrop {
   z-index: 0;
-  background: url('/assets/imgs/intro/cidade_chegando.png') center center / cover no-repeat;
+  background: url('/assets/imgs/intro/cidade_chegando_vazio_externo.png') center center / cover
+    no-repeat;
   transform: scale(1.03);
 }
 
@@ -789,7 +790,7 @@ h3 {
 }
 
 .intro-tavern__backdrop {
-  background: url('/assets/imgs/intro/cidade_chegando.png') center center / cover no-repeat;
+  background: url('/assets/imgs/intro/damboludos_cheagando.png') center center / cover no-repeat;
 }
 
 .intro-tavern__veil {
