@@ -6,6 +6,12 @@ type LevelId = 'magic-memory' | 'diamond-words'
 type AppScreen =
   | 'experience-gate'
   | 'campaign-start'
+  | 'intro-arrival'
+  | 'intro-angry'
+  | 'intro-prison'
+  | 'intro-call'
+  | 'intro-tavern'
+  | 'intro-cat'
   | 'level-menu'
   | 'memory-dialog'
   | 'memory-game'
@@ -49,10 +55,77 @@ type MemoryCard = {
   revealed: boolean
 }
 
+type IntroSpeaker = 'lara' | 'natan'
+
+type IntroDialogueLine = {
+  speaker: IntroSpeaker
+  text: string
+}
+
 const STORAGE_KEY = 'loveyou-campaign-progress'
 const DEV_MODE = true
 const MAX_HANGMAN_LIVES = 5
 const MAX_WORD_ERRORS = 6
+const START_SCREEN_AUDIO = '/assets/sounds/start_screen_music.mp3'
+const INTRO_AUDIO = '/assets/sounds/intro.mp3'
+const GATA_MAGA_AUDIO = '/assets/sounds/gata_maga.mp3'
+const NATAN_PRISON_LINES = [
+  'Calma, Natan. Pensa. Você tem um celular, uma namorada furiosa e exatamente zero planos bons.',
+  'É... vou ligar pra Lara.',
+  'Não, não, não... isso não pode estar acontecendo!',
+  'Eu só aceitei experimentar uma gotinha da poção de Tula! Como é que eu fui parar na masmorra do castelo de Gizelle?',
+  'Lara vai me matar... quer dizer, se essa masmorra não me matar antes.',
+  'Aaaaaaah... vou ligar! Já estou ligando!',
+]
+
+const INTRO_CALL_LINES: IntroDialogueLine[] = [
+  { speaker: 'lara', text: 'Eu vou te dar exatamente cinco segundos para explicar por que eu estou sozinha em Santana do Riacho parecendo uma idiota.' },
+  { speaker: 'natan', text: 'Amor, antes de qualquer coisa... eu preciso que você respire.' },
+  { speaker: 'lara', text: 'Respirar? Você marcou comigo, não apareceu, não avisou, e agora quer que eu respire?' },
+  { speaker: 'natan', text: 'Eu sei, eu sei! Mas aconteceu uma coisa tecnicamente impossível, misticamente absurda e totalmente fora do meu controle.' },
+  { speaker: 'lara', text: 'Isso está com cara de desculpa ruim.' },
+  { speaker: 'natan', text: 'Eu fui atingido por uma poção de Tula.' },
+  { speaker: 'lara', text: 'Uma poção de quê?' },
+  { speaker: 'natan', text: 'Tula. Da velha Patrícia.' },
+  { speaker: 'lara', text: 'Patrícia?' },
+  { speaker: 'natan', text: 'A bruxa antiga da Serra do Cipó.' },
+  { speaker: 'lara', text: 'Natan... por que você estava perto de uma bruxa antiga da Serra do Cipó?' },
+  { speaker: 'natan', text: 'Essa parte eu explico depois. O resumo é: ela jogou a poção em mim, abriu uma luz estranha no chão, e agora eu estou preso na masmorra do castelo de Gizelle.' },
+  { speaker: 'lara', text: 'Você está me dizendo que não apareceu porque foi sequestrado por magia?' },
+  { speaker: 'natan', text: 'Tecnicamente, teletransportado. Preso. Teletransportado e preso. Mas vivo. Isso é importante.' },
+  { speaker: 'lara', text: 'Você tem noção do quanto eu estou com raiva agora?' },
+  { speaker: 'natan', text: 'Tenho. E, sinceramente, essa é uma das coisas que mais me assusta nesse momento.' },
+  { speaker: 'lara', text: 'Ótimo. Então fala logo o que eu preciso fazer.' },
+  { speaker: 'natan', text: "Em Santana do Riacho existe uma taverna chamada Damboludo's. Vou ligar para ele. Pegue o mapa com Emy, a gata maga, e ela vai saber o que fazer!" },
+  { speaker: 'lara', text: "Damboludo's?" },
+  { speaker: 'natan', text: 'Sim. Não pergunta o nome agora. Vai até lá e procura por Emy, a Gata Maga.' },
+  { speaker: 'lara', text: 'Uma gata... maga?' },
+  { speaker: 'natan', text: 'Ela sabe sobre a poção de Tula, sobre a Patrícia e talvez saiba como abrir o caminho até o castelo de Gizelle.' },
+  { speaker: 'lara', text: 'Se isso for brincadeira, amor, eu mesma vou te trancar de novo quando te encontrar.' },
+  { speaker: 'natan', text: 'Justo. Totalmente justo.' },
+  { speaker: 'lara', text: "Estou indo para esse tal Damboludo's. Mas, quando eu te encontrar, a primeira missão vai ser você me explicar tudo." },
+  { speaker: 'natan', text: 'Combinado.' },
+  { speaker: 'natan', text: 'E, mozão?' },
+  { speaker: 'lara', text: 'O quê?' },
+  { speaker: 'natan', text: 'Obrigado por vir me salvar.' },
+  { speaker: 'lara', text: 'Não agradece ainda. Eu ainda estou com muita raiva.' },
+]
+
+const INTRO_LINES = [
+  'Depois de uma longa viagem até Santana do Riacho, Lara finalmente chegou ao ponto marcado.',
+  'Mas havia um problema.',
+  'Natan não estava lá.',
+]
+
+const TAVERN_LINES = [
+  "Lara chegou até Damboludo's e foi recebida com muita rapidez por Emy, a gata maga.",
+  'Que logo foi lhe instruindo e entregando o grimório com tudo que ela precisaria.',
+]
+
+const CAT_LINES = [
+  'Miaaaaaaaaaau, não tenho tempo pra perder, vá logo com o grimório, resolva os desafios.',
+  'Resgate logo o garoto!',
+]
 
 const initialProgress: CampaignProgress = {
   completedLevels: [],
@@ -197,6 +270,16 @@ function App() {
   const [allowMobileMemoryMode, setAllowMobileMemoryMode] = useState(false)
   const [soundEnabled, setSoundEnabled] = useState(false)
   const [isMuted, setIsMuted] = useState(true)
+  const [activeAudioSrc, setActiveAudioSrc] = useState<string | null>(null)
+  const [introText, setIntroText] = useState('')
+  const [introSegmentIndex, setIntroSegmentIndex] = useState(0)
+  const [introCanContinue, setIntroCanContinue] = useState(false)
+  const [prisonLineIndex, setPrisonLineIndex] = useState(0)
+  const [callLineIndex, setCallLineIndex] = useState(0)
+  const [tavernText, setTavernText] = useState('')
+  const [tavernSegmentIndex, setTavernSegmentIndex] = useState(0)
+  const [tavernCanContinue, setTavernCanContinue] = useState(false)
+  const [catLineIndex, setCatLineIndex] = useState(0)
 
   const [current, setCurrent] = useState(0)
   const [score, setScore] = useState(0)
@@ -229,6 +312,12 @@ function App() {
   const sparkIdRef = useRef(0)
   const introAudioRef = useRef<HTMLAudioElement | null>(null)
   const startSceneRef = useRef<HTMLDivElement | null>(null)
+  const introSceneRef = useRef<HTMLDivElement | null>(null)
+  const introAngrySceneRef = useRef<HTMLDivElement | null>(null)
+  const introPrisonSceneRef = useRef<HTMLDivElement | null>(null)
+  const introCallSceneRef = useRef<HTMLDivElement | null>(null)
+  const introTavernSceneRef = useRef<HTMLDivElement | null>(null)
+  const introCatSceneRef = useRef<HTMLDivElement | null>(null)
 
   const startDecorations = useMemo(
     () => [
@@ -248,6 +337,9 @@ function App() {
   )
 
   const currentWord = words[current]
+  const currentPrisonLine = NATAN_PRISON_LINES[prisonLineIndex]
+  const currentCallLine = INTRO_CALL_LINES[callLineIndex]
+  const currentCatLine = CAT_LINES[catLineIndex]
   const maskedLetters = useMemo(
     () =>
       currentWord.w.split('').map((character) =>
@@ -334,6 +426,306 @@ function App() {
     return () => ctx.revert()
   }, [screen])
 
+  useEffect(() => {
+    if (screen !== 'intro-arrival' || !introSceneRef.current) {
+      return
+    }
+
+    setIntroText('')
+    setIntroSegmentIndex(0)
+    setIntroCanContinue(false)
+
+    const scene = introSceneRef.current
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.intro-scene__car',
+        { x: '112vw', rotate: 0, y: 0 },
+        {
+          duration: 26,
+          ease: 'power1.inOut',
+          repeat: 0,
+          x: '-58vw',
+        },
+      )
+
+      gsap.to('.intro-scene__road', {
+        backgroundPosition: '-140px 0',
+        duration: 2.2,
+        ease: 'linear',
+        repeat: -1,
+      })
+
+      gsap.to('.intro-scene__car', {
+        duration: 0.44,
+        ease: 'sine.inOut',
+        repeat: -1,
+        y: -6,
+        yoyo: true,
+      })
+    }, scene)
+
+    let cancelled = false
+    const timers: number[] = []
+    const wait = (ms: number) =>
+      new Promise<void>((resolve) => {
+        const timeout = window.setTimeout(() => resolve(), ms)
+        timers.push(timeout)
+      })
+
+    const runTypewriter = async () => {
+      for (let index = 0; index < INTRO_LINES.length; index += 1) {
+        const line = INTRO_LINES[index]
+        setIntroSegmentIndex(index)
+        setIntroText('')
+
+        for (let charIndex = 0; charIndex <= line.length; charIndex += 1) {
+          if (cancelled) {
+            return
+          }
+          setIntroText(line.slice(0, charIndex))
+          await wait(64)
+        }
+
+        if (cancelled) {
+          return
+        }
+
+        await wait(index === INTRO_LINES.length - 1 ? 5800 : 4200)
+
+        if (index === INTRO_LINES.length - 1) {
+          setIntroCanContinue(true)
+          return
+        }
+
+        for (let charIndex = line.length; charIndex >= 0; charIndex -= 1) {
+          if (cancelled) {
+            return
+          }
+          setIntroText(line.slice(0, charIndex))
+          await wait(28)
+        }
+
+        await wait(500)
+      }
+    }
+
+    void runTypewriter()
+
+    return () => {
+      cancelled = true
+      timers.forEach((timeout) => window.clearTimeout(timeout))
+      ctx.revert()
+    }
+  }, [screen])
+
+  useEffect(() => {
+    if (screen !== 'intro-angry' || !introAngrySceneRef.current) {
+      return
+    }
+
+    const scene = introAngrySceneRef.current
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.intro-angry__backdrop',
+        { scale: 1.06 },
+        { duration: 1.8, ease: 'power2.out', scale: 1 },
+      )
+
+      gsap.fromTo(
+        '.intro-angry__lara',
+        { opacity: 0, x: -90, y: 24 },
+        { duration: 1.1, ease: 'power3.out', opacity: 1, x: 0, y: 0 },
+      )
+
+      gsap.fromTo(
+        '.intro-angry__dialog',
+        { opacity: 0, x: 90, y: 18 },
+        { delay: 0.22, duration: 1.02, ease: 'power3.out', opacity: 1, x: 0, y: 0 },
+      )
+
+      gsap.to('.intro-angry__lara', {
+        duration: 1.8,
+        ease: 'sine.inOut',
+        repeat: -1,
+        y: -8,
+        yoyo: true,
+      })
+    }, scene)
+
+    return () => ctx.revert()
+  }, [screen])
+
+  useEffect(() => {
+    if (screen !== 'intro-prison' || !introPrisonSceneRef.current) {
+      return
+    }
+
+    const scene = introPrisonSceneRef.current
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.intro-prison__image',
+        { scale: 1.08 },
+        { duration: 1.6, ease: 'power2.out', scale: 1 },
+      )
+
+      gsap.fromTo(
+        '.intro-prison__dialog',
+        { opacity: 0, y: 22 },
+        { duration: 0.9, ease: 'power3.out', opacity: 1, y: 0 },
+      )
+
+      gsap.to('.intro-prison__image', {
+        duration: 2.6,
+        ease: 'sine.inOut',
+        repeat: -1,
+        scale: 1.02,
+        yoyo: true,
+      })
+    }, scene)
+
+    return () => ctx.revert()
+  }, [screen, prisonLineIndex])
+
+  useEffect(() => {
+    if (screen !== 'intro-call' || !introCallSceneRef.current) {
+      return
+    }
+
+    const scene = introCallSceneRef.current
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.intro-call__backdrop',
+        { scale: 1.08 },
+        { duration: 1.4, ease: 'power2.out', scale: 1 },
+      )
+
+      gsap.fromTo(
+        '.intro-call__dialog',
+        { opacity: 0, y: 20 },
+        { duration: 0.7, ease: 'power3.out', opacity: 1, y: 0 },
+      )
+
+      gsap.to('.intro-call__character--lara', {
+        duration: 1.9,
+        ease: 'sine.inOut',
+        repeat: -1,
+        y: -8,
+        yoyo: true,
+      })
+
+      gsap.to('.intro-call__character--natan', {
+        duration: 2.1,
+        ease: 'sine.inOut',
+        repeat: -1,
+        y: -10,
+        yoyo: true,
+      })
+    }, scene)
+
+    return () => ctx.revert()
+  }, [screen, callLineIndex])
+
+  useEffect(() => {
+    if (screen !== 'intro-tavern' || !introTavernSceneRef.current) {
+      return
+    }
+
+    setTavernText('')
+    setTavernSegmentIndex(0)
+    setTavernCanContinue(false)
+
+    const scene = introTavernSceneRef.current
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.intro-tavern__backdrop',
+        { scale: 1.06 },
+        { duration: 1.8, ease: 'power2.out', scale: 1 },
+      )
+
+      gsap.fromTo(
+        '.intro-tavern__text-card',
+        { opacity: 0, y: 20 },
+        { duration: 0.9, ease: 'power3.out', opacity: 1, y: 0 },
+      )
+    }, scene)
+
+    let cancelled = false
+    const timers: number[] = []
+    const wait = (ms: number) =>
+      new Promise<void>((resolve) => {
+        const timeout = window.setTimeout(() => resolve(), ms)
+        timers.push(timeout)
+      })
+
+    const runTypewriter = async () => {
+      for (let index = 0; index < TAVERN_LINES.length; index += 1) {
+        const line = TAVERN_LINES[index]
+        setTavernSegmentIndex(index)
+        setTavernText('')
+
+        for (let charIndex = 0; charIndex <= line.length; charIndex += 1) {
+          if (cancelled) {
+            return
+          }
+          setTavernText(line.slice(0, charIndex))
+          await wait(52)
+        }
+
+        if (cancelled) {
+          return
+        }
+
+        await wait(index === TAVERN_LINES.length - 1 ? 4200 : 3000)
+
+        if (index === TAVERN_LINES.length - 1) {
+          setTavernCanContinue(true)
+          return
+        }
+
+        for (let charIndex = line.length; charIndex >= 0; charIndex -= 1) {
+          if (cancelled) {
+            return
+          }
+          setTavernText(line.slice(0, charIndex))
+          await wait(22)
+        }
+
+        await wait(420)
+      }
+    }
+
+    void runTypewriter()
+
+    return () => {
+      cancelled = true
+      timers.forEach((timeout) => window.clearTimeout(timeout))
+      ctx.revert()
+    }
+  }, [screen])
+
+  useEffect(() => {
+    if (screen !== 'intro-cat' || !introCatSceneRef.current) {
+      return
+    }
+
+    const scene = introCatSceneRef.current
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.intro-cat__image',
+        { scale: 1.05 },
+        { duration: 1.4, ease: 'power2.out', scale: 1 },
+      )
+
+      gsap.fromTo(
+        '.intro-cat__dialog',
+        { opacity: 0, y: 20 },
+        { duration: 0.8, ease: 'power3.out', opacity: 1, y: 0 },
+      )
+    }, scene)
+
+    return () => ctx.revert()
+  }, [screen, catLineIndex])
+
   const showToast = useCallback((title: string, text: string) => {
     if (timeoutRef.current) {
       window.clearTimeout(timeoutRef.current)
@@ -345,25 +737,37 @@ function App() {
     }, 2600)
   }, [])
 
+  useEffect(() => {
+    if (!soundEnabled || isMuted || !activeAudioSrc) {
+      if (introAudioRef.current) {
+        introAudioRef.current.pause()
+      }
+      return
+    }
+
+    if (!introAudioRef.current) {
+      introAudioRef.current = new Audio(activeAudioSrc)
+      introAudioRef.current.loop = true
+      introAudioRef.current.volume = 0.52
+    }
+
+    if (introAudioRef.current.src !== new URL(activeAudioSrc, window.location.origin).href) {
+      introAudioRef.current.pause()
+      introAudioRef.current = new Audio(activeAudioSrc)
+      introAudioRef.current.loop = true
+      introAudioRef.current.volume = 0.52
+    }
+
+    void introAudioRef.current.play().catch(() => {
+      showToast('Som indisponivel', 'O navegador bloqueou a trilha desta vez.')
+    })
+  }, [activeAudioSrc, isMuted, soundEnabled, showToast])
+
   const stopIntroMusic = useCallback(() => {
     if (introAudioRef.current) {
       introAudioRef.current.pause()
     }
   }, [])
-
-  const startIntroMusic = useCallback(async () => {
-    if (!introAudioRef.current) {
-      introAudioRef.current = new Audio('/assets/sounds/start_screen_music.mp3')
-      introAudioRef.current.loop = true
-      introAudioRef.current.volume = 0.52
-    }
-
-    try {
-      await introAudioRef.current.play()
-    } catch {
-      showToast('Som indisponivel', 'O navegador bloqueou a trilha desta vez.')
-    }
-  }, [showToast])
 
   const emitSparkles = useCallback(() => {
     const nextSparkles = Array.from({ length: 34 }, () => ({
@@ -422,20 +826,78 @@ function App() {
   const openStartScreenWithSound = useCallback(async () => {
     setSoundEnabled(true)
     setIsMuted(false)
-    await startIntroMusic()
+    setActiveAudioSrc(START_SCREEN_AUDIO)
     setScreen('campaign-start')
-  }, [startIntroMusic])
+  }, [])
 
   const openStartScreenWithoutSound = useCallback(() => {
     stopIntroMusic()
     setSoundEnabled(true)
     setIsMuted(true)
+    setActiveAudioSrc(START_SCREEN_AUDIO)
     setScreen('campaign-start')
   }, [stopIntroMusic])
 
+  const openIntroArrival = useCallback(() => {
+    setActiveAudioSrc(INTRO_AUDIO)
+    setScreen('intro-arrival')
+  }, [])
+
+  const openIntroAngry = useCallback(() => {
+    setScreen('intro-angry')
+  }, [])
+
+  const openIntroPrison = useCallback(() => {
+    setPrisonLineIndex(0)
+    setScreen('intro-prison')
+  }, [])
+
+  const openIntroCall = useCallback(() => {
+    setCallLineIndex(0)
+    setScreen('intro-call')
+  }, [])
+
+  const openIntroTavern = useCallback(() => {
+    setActiveAudioSrc(GATA_MAGA_AUDIO)
+    setScreen('intro-tavern')
+  }, [])
+
+  const openIntroCat = useCallback(() => {
+    setCatLineIndex(0)
+    setScreen('intro-cat')
+  }, [])
+
   const openCampaignMenu = useCallback(() => {
+    setActiveAudioSrc(null)
     setScreen('level-menu')
   }, [])
+
+  const advancePrisonLine = useCallback(() => {
+    if (prisonLineIndex >= NATAN_PRISON_LINES.length - 1) {
+      openIntroCall()
+      return
+    }
+
+    setPrisonLineIndex((previous) => Math.min(previous + 1, NATAN_PRISON_LINES.length - 1))
+  }, [openIntroCall, prisonLineIndex])
+
+  const advanceCallLine = useCallback(() => {
+    if (callLineIndex >= INTRO_CALL_LINES.length - 1) {
+      openIntroTavern()
+      return
+    }
+
+    setCallLineIndex((previous) => Math.min(previous + 1, INTRO_CALL_LINES.length - 1))
+  }, [callLineIndex, openIntroTavern])
+
+  const advanceCatLine = useCallback(() => {
+    if (catLineIndex >= CAT_LINES.length - 1) {
+      openCampaignMenu()
+      return
+    }
+
+    setCatLineIndex((previous) => Math.min(previous + 1, CAT_LINES.length - 1))
+  }, [catLineIndex, openCampaignMenu])
 
   const toggleMute = useCallback(async () => {
     if (!soundEnabled) {
@@ -444,13 +906,12 @@ function App() {
 
     if (isMuted) {
       setIsMuted(false)
-      await startIntroMusic()
       return
     }
 
     setIsMuted(true)
     stopIntroMusic()
-  }, [isMuted, soundEnabled, startIntroMusic, stopIntroMusic])
+  }, [isMuted, soundEnabled, stopIntroMusic])
 
   const resetMemoryGame = useCallback(() => {
     setMemoryCards(createMemoryDeck())
@@ -872,11 +1333,188 @@ function App() {
               <button
                 aria-label="Comecar jornada"
                 className="start-screen__cta"
-                onClick={openCampaignMenu}
+                onClick={openIntroArrival}
                 type="button"
               >
                 <img alt="" src="/assets/imgs/btn_comecar.png" />
               </button>
+            </div>
+          </div>
+        </section>
+
+        <section className={`screen screen--intro ${screen === 'intro-arrival' ? 'active' : ''}`}>
+          <div className="intro-scene" ref={introSceneRef}>
+            <div className="intro-scene__sky" />
+            <div className="intro-scene__backdrop" />
+            <div className="intro-scene__road" />
+            <div className="intro-scene__text-card">
+              <span className="eyebrow">Capitulo 1</span>
+              <p className="intro-scene__text">{introText}</p>
+              <div className="intro-scene__dots">
+                {INTRO_LINES.map((_, index) => (
+                  <span
+                    className={`intro-scene__dot ${index === introSegmentIndex ? 'is-active' : ''} ${index < introSegmentIndex ? 'is-done' : ''}`}
+                    key={`intro-dot-${index}`}
+                  />
+                ))}
+              </div>
+            </div>
+            <img
+              alt="Lara chegando de carro"
+              className="intro-scene__car"
+              src="/assets/imgs/intro/lara_chegando_de_carro_alpha.png"
+            />
+            {introCanContinue ? (
+              <button className="intro-scene__continue" onClick={openIntroAngry} type="button">
+                Continuar
+              </button>
+            ) : null}
+          </div>
+        </section>
+
+        <section className={`screen screen--intro ${screen === 'intro-angry' ? 'active' : ''}`}>
+          <div className="intro-angry" ref={introAngrySceneRef}>
+            <div className="intro-angry__backdrop" />
+            <div className="intro-angry__veil" />
+            <div className="intro-angry__content">
+              <img
+                alt="Lara indignada"
+                className="intro-angry__lara"
+                src="/assets/imgs/intro/lara_indignada_transparent_alpha.png"
+              />
+              <div className="intro-angry__dialog">
+                <span className="eyebrow">Lara</span>
+                <p>
+                  Eu não acredito nisso, Natan! Você me fez vir até Santana do Riacho, marcou
+                  horário, marcou lugar... e simplesmente sumiu?
+                </p>
+                <p>
+                  Se isso for alguma gracinha sua, eu juro que você vai precisar de mais do que um
+                  pedido de desculpas!
+                </p>
+                <div className="actions intro-angry__actions">
+                  <button className="btn" onClick={openIntroPrison} type="button">
+                    Continuar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className={`screen screen--intro ${screen === 'intro-prison' ? 'active' : ''}`}>
+          <div className="intro-prison" ref={introPrisonSceneRef}>
+            <img
+              alt="Natan preso na masmorra"
+              className="intro-prison__image"
+              src="/assets/imgs/intro/natan_masmorra_desesperado.png"
+            />
+            <div className="intro-prison__overlay" />
+            <div className="intro-prison__dialog">
+              <span className="eyebrow">Natan preso</span>
+              <p>{currentPrisonLine}</p>
+              <div className="intro-prison__footer">
+                <span className="intro-scene__counter">
+                  {prisonLineIndex + 1} / {NATAN_PRISON_LINES.length}
+                </span>
+                <button className="btn" onClick={advancePrisonLine} type="button">
+                  {prisonLineIndex === NATAN_PRISON_LINES.length - 1 ? 'Atender ligacao' : 'Proximo'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className={`screen screen--intro ${screen === 'intro-call' ? 'active' : ''}`}>
+          <div className="intro-call" ref={introCallSceneRef}>
+            <div className="intro-call__backdrop" />
+            <div className="intro-call__veil" />
+            <div className="intro-call__content">
+              <div
+                className={`intro-call__character intro-call__character--lara ${
+                  currentCallLine.speaker === 'lara' ? 'is-active' : 'is-muted'
+                }`}
+              >
+                <img
+                  alt="Lara no telefone"
+                  src="/assets/imgs/intro/lara_brava_telefone_alpha.png"
+                />
+              </div>
+
+              <div
+                className={`intro-call__character intro-call__character--natan ${
+                  currentCallLine.speaker === 'natan' ? 'is-active' : 'is-muted'
+                }`}
+              >
+                <img
+                  alt="Natan ao telefone"
+                  src="/assets/imgs/intro/natan_ao_telefone_alpha.png"
+                />
+              </div>
+
+              <div
+                className={`intro-call__dialog intro-call__dialog--${currentCallLine.speaker}`}
+              >
+                <span className="eyebrow">
+                  {currentCallLine.speaker === 'lara' ? 'Lara' : 'Natan'}
+                </span>
+                <p>{currentCallLine.text}</p>
+                <div className="intro-call__footer">
+                  <span className="intro-scene__counter">
+                    {callLineIndex + 1} / {INTRO_CALL_LINES.length}
+                  </span>
+                  <button className="btn" onClick={advanceCallLine} type="button">
+                    {callLineIndex === INTRO_CALL_LINES.length - 1 ? 'Ir aos desafios' : 'Proximo'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className={`screen screen--intro ${screen === 'intro-tavern' ? 'active' : ''}`}>
+          <div className="intro-tavern" ref={introTavernSceneRef}>
+            <div className="intro-tavern__backdrop" />
+            <div className="intro-tavern__veil" />
+            <div className="intro-tavern__text-card">
+              <span className="eyebrow">Damboludo's</span>
+              <p className="intro-scene__text">{tavernText}</p>
+              <div className="intro-scene__dots">
+                {TAVERN_LINES.map((_, index) => (
+                  <span
+                    className={`intro-scene__dot ${index === tavernSegmentIndex ? 'is-active' : ''} ${index < tavernSegmentIndex ? 'is-done' : ''}`}
+                    key={`tavern-dot-${index}`}
+                  />
+                ))}
+              </div>
+            </div>
+            {tavernCanContinue ? (
+              <button className="intro-scene__continue" onClick={openIntroCat} type="button">
+                Continuar
+              </button>
+            ) : null}
+          </div>
+        </section>
+
+        <section className={`screen screen--intro ${screen === 'intro-cat' ? 'active' : ''}`}>
+          <div className="intro-cat" ref={introCatSceneRef}>
+            <img
+              alt="Gata maga entregando o grimorio"
+              className="intro-cat__image"
+              src="/assets/imgs/intro/gata_maga_entrega_grimorio.png"
+            />
+            <div className="intro-cat__veil" />
+            <div className="intro-cat__dialog">
+              <span className="eyebrow">Emy, a Gata Maga</span>
+              <p>{currentCatLine}</p>
+              <div className="intro-call__footer">
+                <span className="intro-scene__counter">
+                  {catLineIndex + 1} / {CAT_LINES.length}
+                </span>
+                <button className="btn" onClick={advanceCatLine} type="button">
+                  {catLineIndex === CAT_LINES.length - 1 ? 'Ir aos desafios' : 'Proximo'}
+                </button>
+              </div>
             </div>
           </div>
         </section>
